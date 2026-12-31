@@ -17,7 +17,7 @@ jobs:
 
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Check runner environment
         run: |
@@ -27,7 +27,7 @@ jobs:
           ls -al
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "24"
           cache: npm
@@ -40,3 +40,27 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Check builder
+        run: docker buildx ls
+
+      - name: Build ARM64 Docker image
+        run: |
+          docker buildx build \
+            --platform linux/arm64 \
+            --tag devops-lab:ci-test \
+            --load \
+            .
+
+      - name: Verify image architecture
+        run: |
+          docker image inspect devops-lab:ci-test \
+            --format '{{.Os}}/{{.Architecture}}'
